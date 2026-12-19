@@ -1,41 +1,69 @@
+import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import Poster from '../components/Poster'
 import Stars from '../components/Stars'
-
-const demo = ['Duna 2', 'Parasita', 'Coraline', 'Seven', 'Oppenheimer', 'Soul']
+import Avatar from '../components/Avatar'
+import Section from '../components/Section'
+import { useStore } from '../data/store'
+import { fmt, titleMap } from '../data/stats'
 
 export default function Home() {
+  const { titles, entries, members, me } = useStore()
+  const tm = titleMap(titles)
+
+  const trending = [...titles].reverse().slice(0, 10) // mock; vira "em alta" do TMDB
+  const watching = entries.filter((e) => e.userId === me.id && e.season === null && e.status === 'watching')
+  const activity = entries
+    .filter((e) => e.season === null && e.status === 'watched' && e.rating != null && e.date)
+    .sort((a, b) => b.date!.localeCompare(a.date!))
+    .slice(0, 6)
+
   return (
     <>
-      <PageHeader title="Assiste Logo" subtitle="O que vamos ver hoje?" />
-      <section className="mt-2">
-        <h2 className="px-5 pb-2 text-xs font-semibold uppercase tracking-widest text-mute">Em alta</h2>
-        <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-2">
-          {demo.map((t, i) => (
-            <div key={t} className="w-28 shrink-0">
-              <Poster title={t} hue={i * 55} />
-            </div>
+      <PageHeader title="Assiste Logo" subtitle={`Oi, ${me.name}! O que vamos ver hoje?`} />
+
+      {watching.length > 0 && (
+        <Section title="Continuar assistindo">
+          <div className="no-scrollbar flex gap-3 overflow-x-auto px-5">
+            {watching.map((e) => {
+              const t = tm.get(e.titleId)!
+              return (
+                <Link key={e.titleId} to={`/titulo/${t.id}`} className="press w-28 shrink-0"><Poster title={t} /></Link>
+              )
+            })}
+          </div>
+        </Section>
+      )}
+
+      <Section title="Em alta">
+        <div className="no-scrollbar flex gap-3 overflow-x-auto px-5">
+          {trending.map((t) => (
+            <Link key={t.id} to={`/titulo/${t.id}`} className="press w-28 shrink-0"><Poster title={t} /></Link>
           ))}
         </div>
-      </section>
-      <section className="mt-6 px-5">
-        <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-mute">Atividade do grupo</h2>
-        <ul className="divide-y divide-line rounded-xl bg-surface">
-          {[
-            ['Sthefani', 'Coraline', 10],
-            ['Andrey', 'Duna 3', 9],
-          ].map(([who, title, n]) => (
-            <li key={String(title)} className="flex items-center gap-3 p-3">
-              <div className="w-10 shrink-0"><Poster title="" hue={Number(n) * 20} /></div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm"><b>{who}</b> assistiu <b>{title}</b></p>
-                <Stars value={Number(n)} />
-              </div>
-            </li>
-          ))}
+      </Section>
+
+      <Section title="Atividade do grupo">
+        <ul className="mx-5 divide-y divide-line rounded-2xl bg-surface">
+          {activity.map((e) => {
+            const t = tm.get(e.titleId)!
+            const who = members.find((m) => m.id === e.userId)!
+            return (
+              <li key={`${e.userId}-${e.titleId}`}>
+                <Link to={`/titulo/${t.id}`} className="press flex items-center gap-3 p-3">
+                  <div className="w-10 shrink-0"><Poster title={t} bare /></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-sm"><Avatar member={who} size={18} /><b>{who.name}</b> avaliou</p>
+                    <p className="truncate text-sm text-mute">{t.title}</p>
+                    <div className="mt-0.5 flex items-center gap-2"><Stars value={e.rating!} size={12} /><span className="text-xs font-semibold tabular-nums">{fmt(e.rating!)}</span></div>
+                  </div>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
-        <p className="pt-3 text-center text-xs text-mute">Dados de exemplo — o TMDB e o Supabase entram na próxima fase.</p>
-      </section>
+      </Section>
+      <div className="h-6" />
     </>
   )
 }
