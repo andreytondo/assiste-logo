@@ -13,6 +13,15 @@ npm run build     # build de produção + service worker
 npm run icons     # regera os ícones a partir de public/icon.svg
 ```
 
+## Publicar
+Qualquer host estático serve (Vercel, Cloudflare Pages, Netlify): build `npm run build`, saída `dist/`.
+`vercel.json` e `public/_redirects` já cobrem o roteamento do app de página única.
+As variáveis `VITE_SUPABASE_*` estão em `.env` (chaves públicas).
+
+## Supabase
+Auth por e-mail e senha. Pra dois amigos, desligue "Confirm email" em Authentication → Sign In / Providers → Email;
+senão cada cadastro exige confirmação por e-mail (e o SMTP embutido do Supabase limita o envio).
+
 ## Instalar no iPhone
 Abrir no Safari → Compartilhar → "Adicionar à Tela de Início".
 
