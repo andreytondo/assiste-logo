@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import TabBar from './components/TabBar'
 import { StoreProvider } from './data/store'
+import { AuthProvider, useAuth } from './auth/AuthProvider'
+import Login from './pages/Login'
+import Onboarding from './pages/Onboarding'
 import Home from './pages/Home'
 import Search from './pages/Search'
 import Lists from './pages/Lists'
@@ -9,10 +12,16 @@ import Group from './pages/Group'
 import Profile from './pages/Profile'
 import Detail from './pages/Detail'
 
-export default function App() {
+function Shell() {
   const main = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
   useEffect(() => { main.current?.scrollTo(0, 0) }, [pathname])
+  const auth = useAuth()
+  if (auth.enabled) {
+    if (auth.loading) return <div className="h-full" />
+    if (!auth.session) return <Login />
+    if (!auth.profile || !auth.group) return <Onboarding />
+  }
   return (
     <StoreProvider>
       <div className="mx-auto flex h-full max-w-xl flex-col">
@@ -30,5 +39,13 @@ export default function App() {
         <TabBar />
       </div>
     </StoreProvider>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   )
 }

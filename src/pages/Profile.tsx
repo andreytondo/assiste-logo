@@ -2,9 +2,11 @@ import PageHeader from '../components/PageHeader'
 import Avatar from '../components/Avatar'
 import Section from '../components/Section'
 import { useStore } from '../data/store'
+import { useAuth } from '../auth/AuthProvider'
 import { fmt } from '../data/stats'
 
 export default function Profile() {
+  const auth = useAuth()
   const { me, members, entries, titles, setMe, reset } = useStore()
   const mine = entries.filter((e) => e.userId === me.id && e.season === null)
   const watched = mine.filter((e) => e.status === 'watched')
@@ -25,8 +27,8 @@ export default function Profile() {
       <div className="mx-5 flex items-center gap-3 rounded-2xl bg-surface p-4">
         <Avatar member={me} size={48} />
         <div>
-          <p className="text-lg font-semibold">{me.name}</p>
-          <p className="text-xs text-mute">Modo de teste · dados fictícios</p>
+          <p className="text-lg font-semibold">{auth.profile?.name ?? me.name}</p>
+          <p className="text-xs text-mute">{auth.session?.user.email ?? 'Modo de teste · dados fictícios'}</p>
         </div>
       </div>
 
@@ -69,6 +71,9 @@ export default function Profile() {
           Restaurar dados de exemplo
         </button>
       </Section>
+      {auth.enabled && (
+        <button onClick={auth.signOut} className="press mx-5 mt-6 w-[calc(100%-2.5rem)] rounded-xl bg-surface py-3 text-sm text-orange">Sair da conta</button>
+      )}
       <div className="h-8" />
     </>
   )

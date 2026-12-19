@@ -7,12 +7,15 @@ import Avatar from '../components/Avatar'
 import Section from '../components/Section'
 import EmptyHint from '../components/EmptyHint'
 import { useStore } from '../data/store'
+import { useAuth } from '../auth/AuthProvider'
 import { average, fmt, ratingsFor, spread } from '../data/stats'
 
-const INVITE = 'CINEMA26' // mock
 
 export default function Group() {
   const { titles, entries, members } = useStore()
+  const { group } = useAuth()
+  const INVITE = group?.invite_code ?? 'CINEMA26' // mock sem login
+  const groupName = group ? group.name : members.map((m) => m.name).join(' & ')
   const [copied, setCopied] = useState(false)
 
   const rated = titles.filter((t) => ratingsFor(entries, t.id).length >= 2)
@@ -44,7 +47,7 @@ export default function Group() {
       <div className="mx-5 flex items-center gap-3 rounded-2xl bg-surface p-4">
         <div className="flex -space-x-2">{members.map((m) => <Avatar key={m.id} member={m} size={36} />)}</div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{members.map((m) => m.name).join(' & ')}</p>
+          <p className="text-sm font-medium">{groupName}</p>
           <p className="text-xs text-mute">Código de convite: <b className="tracking-widest text-ink">{INVITE}</b></p>
         </div>
         <button
