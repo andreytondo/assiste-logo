@@ -1,26 +1,35 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ENTRIES, MEMBERS, TITLES } from './mock'
+import { applyRating, applyReview, applyStatus } from './entryOps'
 import type { Entry, Member, Status, Title } from './types'
 
-// Camada de dados MOCK (localStorage). A interface do hook é o que as telas usam;
-// na integração real, só este arquivo muda (Supabase + TMDB).
-const KEY = 'assiste-mock-v1'
-
-interface Persisted { me: string; entries: Entry[] }
-
-interface Store {
+/** O que as telas usam. Há duas implementações: mock (localStorage) e Supabase. */
+export interface Store {
+  mock: boolean
+  loading: boolean
+  error: string | null
   me: Member
   members: Member[]
   titles: Title[]
   entries: Entry[]
-  setMe: (id: string) => void
+  setMe: (id: string) => void // só no mock
   setStatus: (titleId: string, status: Status | null) => void
   setRating: (titleId: string, season: number | null, rating: number | null) => void
   setReview: (titleId: string, review: string) => void
-  reset: () => void
+  reset: () => void // só no mock
 }
 
-const Ctx = createContext<Store | null>(null)
+export const StoreContext = createContext<Store | null>(null)
+
+export function useStore() {
+  const s = useContext(StoreContext)
+  if (!s) throw new Error('useStore fora do provider')
+  return s
+}
+
+// ---- Mock (sem Supabase configurado) ----
+const KEY = 'assiste-mock-v1'
+interface Persisted { me: string; entries: Entry[] }
 
 const load = (): Persisted => {
   try {
@@ -30,58 +39,27 @@ const load = (): Persisted => {
   return { me: 'andrey', entries: ENTRIES }
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function MockStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load)
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)) }, [state])
 
-  const update = useCallback((fn: (entries: Entry[], me: string) => Entry[]) => {
-    setState((s) => ({ ...s, entries: fn(s.entries, s.me) }))
-  }, [])
-
   const store = useMemo<Store>(() => {
-    const upsert = (entries: Entry[], me: string, titleId: string, season: number | null, patch: Partial<Entry>): Entry[] => {
-      const i = entries.findIndex((e) => e.userId === me && e.titleId === titleId && e.season === season)
-      if (i >= 0) return entries.map((e, j) => (j === i ? { ...e, ...patch } : e))
-      return [...entries, { userId: me, titleId, season, status: 'want', rating: null, suggestedBy: [], ...patch }]
-    }
-    const today = () => new Date().toISOString().slice(0, 10)
+    const edit = (fn: (entries: Entry[], me: string) => Entry[]) => setState((s) => ({ ...s, entries: fn(s.entries, s.me) }))
     return {
+      mock: true,
+      loading: false,
+      error: null,
       me: MEMBERS.find((m) => m.id === state.me) ?? MEMBERS[0],
       members: MEMBERS,
       titles: TITLES,
       entries: state.entries,
       setMe: (id) => setState((s) => ({ ...s, me: id })),
-      setStatus: (titleId, status) =>
-        update((entries, me) =>
-          status === null
-            ? entries.filter((e) => !(e.userId === me && e.titleId === titleId && e.season === null))
-            : upsert(entries, me, titleId, null, { status, date: status === 'watched' ? today() : undefined }),
-        ),
-      setRating: (titleId, season, rating) =>
-        update((entries, me) => {
-          const patch: Partial<Entry> = { rating }
-          if (season !== null) patch.status = 'watched'
-          const cur = entries.find((e) => e.userId === me && e.titleId === titleId && e.season === season)
-          // avaliar o título inteiro implica "assistido"
-          if (season === null && rating !== null && cur?.status !== 'watched') {
-            patch.status = 'watched'
-            patch.date = today()
-          }
-          if (season !== null && rating === null) {
-            return entries.filter((e) => !(e.userId === me && e.titleId === titleId && e.season === season))
-          }
-          return upsert(entries, me, titleId, season, patch)
-        }),
-      setReview: (titleId, review) => update((entries, me) => upsert(entries, me, titleId, null, { review })),
+      setStatus: (titleId, status) => edit((e, me) => applyStatus(e, me, titleId, status)),
+      setRating: (titleId, season, rating) => edit((e, me) => applyRating(e, me, titleId, season, rating)),
+      setReview: (titleId, review) => edit((e, me) => applyReview(e, me, titleId, review)),
       reset: () => setState({ me: state.me, entries: ENTRIES }),
     }
-  }, [state, update])
+  }, [state])
 
-  return <Ctx.Provider value={store}>{children}</Ctx.Provider>
-}
-
-export function useStore() {
-  const s = useContext(Ctx)
-  if (!s) throw new Error('useStore fora do StoreProvider')
-  return s
+  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
 }

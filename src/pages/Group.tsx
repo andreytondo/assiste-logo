@@ -12,9 +12,9 @@ import { average, fmt, ratingsFor, spread } from '../data/stats'
 
 
 export default function Group() {
-  const { titles, entries, members } = useStore()
+  const { titles, entries, members, mock } = useStore()
   const { group } = useAuth()
-  const INVITE = group?.invite_code ?? 'CINEMA26' // mock sem login
+  const INVITE = (!mock && group?.invite_code) || 'CINEMA26' // mock sem login
   const groupName = group ? group.name : members.map((m) => m.name).join(' & ')
   const [copied, setCopied] = useState(false)
 

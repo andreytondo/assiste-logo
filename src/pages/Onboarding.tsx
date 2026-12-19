@@ -25,13 +25,13 @@ export default function Onboarding() {
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(() => joinGroup(code)) }}>
         <h2 className="text-xs font-semibold uppercase tracking-widest text-mute">Tenho um código de convite</h2>
         <input className={`${input} uppercase tracking-widest`} placeholder="CÓDIGO" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" required />
-        <button disabled={busy} className="press w-full rounded-xl bg-green py-3 font-semibold text-bg disabled:opacity-60">Entrar no grupo</button>
+        <button disabled={busy} className="press w-full rounded-xl bg-green py-3 font-semibold text-bg disabled:opacity-60">{busy ? 'Aguarde…' : 'Entrar no grupo'}</button>
       </form>
 
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(() => createGroup(name.trim())) }}>
         <h2 className="text-xs font-semibold uppercase tracking-widest text-mute">Ou criar um grupo novo</h2>
         <input className={input} placeholder="Nome do grupo (ex.: Cinema dos Gays)" value={name} onChange={(e) => setName(e.target.value)} required />
-        <button disabled={busy} className="press w-full rounded-xl bg-surface py-3 font-semibold ring-1 ring-line disabled:opacity-60">Criar grupo</button>
+        <button disabled={busy} className="press w-full rounded-xl bg-surface py-3 font-semibold ring-1 ring-line disabled:opacity-60">{busy ? 'Aguarde…' : 'Criar grupo'}</button>
       </form>
 
       <button onClick={signOut} className="text-sm text-mute">Sair</button>

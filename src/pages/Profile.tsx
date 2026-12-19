@@ -7,7 +7,7 @@ import { fmt } from '../data/stats'
 
 export default function Profile() {
   const auth = useAuth()
-  const { me, members, entries, titles, setMe, reset } = useStore()
+  const { me, members, entries, titles, setMe, reset, mock } = useStore()
   const mine = entries.filter((e) => e.userId === me.id && e.season === null)
   const watched = mine.filter((e) => e.status === 'watched')
   const rated = mine.filter((e) => e.rating != null)
@@ -59,6 +59,7 @@ export default function Profile() {
         </Section>
       )}
 
+      {mock && (
       <Section title="Testar como outra pessoa">
         <div className="mx-5 flex gap-2">
           {members.map((m) => (
@@ -71,6 +72,7 @@ export default function Profile() {
           Restaurar dados de exemplo
         </button>
       </Section>
+      )}
       {auth.enabled && (
         <button onClick={auth.signOut} className="press mx-5 mt-6 w-[calc(100%-2.5rem)] rounded-xl bg-surface py-3 text-sm text-orange">Sair da conta</button>
       )}
