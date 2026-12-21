@@ -13,10 +13,14 @@ npm run build     # build de produção + service worker
 npm run icons     # regera os ícones a partir de public/icon.svg
 ```
 
-## Publicar
-Qualquer host estático serve (Vercel, Cloudflare Pages, Netlify): build `npm run build`, saída `dist/`.
-`vercel.json` e `public/_redirects` já cobrem o roteamento do app de página única.
-As variáveis `VITE_SUPABASE_*` estão em `.env` (chaves públicas).
+## Publicar (Cloudflare Pages)
+Workers & Pages → Create → Pages → Connect to Git → este repositório.
+- Framework preset: *None* · Build command: `npm run build` · Build output directory: `dist`
+- Production branch: a branch que você quer servir (ex.: `main`, depois do merge)
+- Node: o `.node-version` já fixa o Node 22 (o Vite 8 exige 20.19+ / 22.12+)
+- Não precisa de variáveis: as chaves públicas do Supabase estão em `.env`
+Sem `404.html` na raiz, o Pages trata o app como SPA e serve o `index.html` em qualquer rota.
+`public/_headers` evita cache do service worker e do manifest (necessário pra o PWA atualizar).
 
 ## Supabase
 Auth por e-mail e senha. Pra dois amigos, desligue "Confirm email" em Authentication → Sign In / Providers → Email;
