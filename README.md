@@ -13,14 +13,15 @@ npm run build     # build de produção + service worker
 npm run icons     # regera os ícones a partir de public/icon.svg
 ```
 
-## Publicar (Cloudflare Pages)
-Workers & Pages → Create → Pages → Connect to Git → este repositório.
-- Framework preset: *None* · Build command: `npm run build` · Build output directory: `dist`
-- Production branch: a branch que você quer servir (ex.: `main`, depois do merge)
-- Node: o `.node-version` já fixa o Node 22 (o Vite 8 exige 20.19+ / 22.12+)
-- Não precisa de variáveis: as chaves públicas do Supabase estão em `.env`
-Sem `404.html` na raiz, o Pages trata o app como SPA e serve o `index.html` em qualquer rota.
+## Publicar (Cloudflare Workers + assets estáticos)
+`wrangler.jsonc` já aponta pra `dist/` e liga o modo SPA (qualquer rota devolve o `index.html`).
+No painel (Workers & Pages → Create → Import a repository):
+- Nome do Worker: `assiste-logo` (tem que bater com o `name` do `wrangler.jsonc`)
+- Build command: `npm run build` · Deploy command: `npx wrangler deploy`
+- Sem variáveis: as chaves públicas do Supabase estão em `.env`; o Node 22 vem do `.node-version`
+- Settings → Build → Branch control: escolha a *production branch*
 `public/_headers` evita cache do service worker e do manifest (necessário pra o PWA atualizar).
+**Não** ative o Cloudflare Access em "All traffic": bloquearia a Sthefani e o app instalado.
 
 ## Supabase
 Auth por e-mail e senha. Pra dois amigos, desligue "Confirm email" em Authentication → Sign In / Providers → Email;
