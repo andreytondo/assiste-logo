@@ -1,19 +1,48 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search as SearchIcon } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import TitleGrid from '../components/TitleGrid'
 import EmptyHint from '../components/EmptyHint'
 import { useStore } from '../data/store'
 import { norm } from '../data/stats'
+import { searchTitles, trendingTitles } from '../data/tmdbApi'
+import type { Title } from '../data/types'
 
 const types = [['all', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries']] as const
 
 export default function Search() {
-  const { titles } = useStore()
+  const { titles, mock, remember } = useStore()
   const [q, setQ] = useState('')
   const [type, setType] = useState<(typeof types)[number][0]>('all')
+  const [remote, setRemote] = useState<Title[] | null>(null) // resultado do TMDB (busca ou em alta)
+  const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
 
-  const results = titles.filter((t) => (type === 'all' || t.type === type) && norm(t.title).includes(norm(q.trim())))
+  const query = q.trim()
+
+  useEffect(() => {
+    if (mock) return
+    let alive = true
+    setErr(null)
+    const run = async () => {
+      setLoading(true)
+      try {
+        const res = query.length >= 2 ? await searchTitles(query) : await trendingTitles()
+        if (!alive) return
+        remember(res)
+        setRemote(res)
+      } catch (e) {
+        if (alive) { setErr(e instanceof Error ? e.message : 'Erro na busca'); setRemote([]) }
+      } finally {
+        if (alive) setLoading(false)
+      }
+    }
+    const t = setTimeout(run, query.length >= 2 ? 350 : 0) // debounce só ao digitar
+    return () => { alive = false; clearTimeout(t) }
+  }, [query, mock, remember])
+
+  const base = mock ? titles.filter((t) => norm(t.title).includes(norm(query))) : remote ?? []
+  const results = base.filter((t) => type === 'all' || t.type === type)
 
   return (
     <>
@@ -36,9 +65,17 @@ export default function Search() {
             </button>
           ))}
         </div>
+        {!mock && query.length < 2 && <p className="text-xs font-semibold uppercase tracking-widest text-mute">Em alta esta semana</p>}
       </div>
-      {results.length ? <TitleGrid titles={results} /> : <EmptyHint>Nada encontrado para “{q}”.</EmptyHint>}
-      <p className="px-5 pb-6 text-center text-xs text-mute">Catálogo fictício de teste — a busca no TMDB entra na integração.</p>
+      {err && <p className="mx-5 mb-3 rounded-lg bg-raised px-3 py-2 text-sm text-orange">{err}</p>}
+      {loading && !results.length ? (
+        <p className="px-5 text-center text-sm text-mute">Buscando…</p>
+      ) : results.length ? (
+        <TitleGrid titles={results} />
+      ) : (
+        !err && <EmptyHint>Nada encontrado para “{q}”.</EmptyHint>
+      )}
+      {mock && <p className="px-5 pb-6 text-center text-xs text-mute">Catálogo fictício de teste (sem Supabase configurado).</p>}
     </>
   )
 }

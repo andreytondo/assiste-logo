@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bookmark, Check, ChevronLeft, Eye, X } from 'lucide-react'
 import Poster from '../components/Poster'
@@ -9,6 +9,8 @@ import Section from '../components/Section'
 import { useStore } from '../data/store'
 import { average, findEntry, fmt, memberName } from '../data/stats'
 import { STATUS_LABEL, type Status } from '../data/types'
+import { backdrop } from '../data/tmdb'
+import { parseTitleId, titleDetail } from '../data/tmdbApi'
 
 const STATUS_ICON = { want: Bookmark, watching: Eye, watched: Check } as const
 
@@ -67,11 +69,22 @@ function RatingBlock({ titleId, season }: { titleId: string; season: number | nu
 export default function Detail() {
   const { id } = useParams()
   const nav = useNavigate()
-  const { titles, entries, me, members, setStatus } = useStore()
+  const { titles, entries, me, members, setStatus, mock, remember } = useStore()
   const [openSeason, setOpenSeason] = useState<number | null>(null)
+  const [missing, setMissing] = useState(false)
 
   const title = titles.find((t) => t.id === id)
-  if (!title) return <p className="p-8 text-center text-mute">Título não encontrado.</p>
+  const needsDetail = !mock && !!id && (!title || (title.type === 'tv' && !title.seasons))
+
+  // Abriu direto pelo link, ou veio de uma lista sem nº de temporadas: completa pelo TMDB
+  useEffect(() => {
+    if (!needsDetail || !id) return
+    const { type, tmdbId } = parseTitleId(id)
+    if ((type !== 'movie' && type !== 'tv') || !tmdbId) { setMissing(true); return }
+    titleDetail(type, tmdbId).then((t) => remember([t])).catch(() => setMissing(true))
+  }, [needsDetail, id, remember])
+
+  if (!title) return <p className="p-8 text-center text-mute">{missing || mock ? 'Título não encontrado.' : 'Carregando…'}</p>
 
   const mine = findEntry(entries, me.id, title.id)
   const suggested = mine?.suggestedBy ?? entries.find((e) => e.titleId === title.id && e.season === null)?.suggestedBy ?? []
@@ -79,7 +92,9 @@ export default function Detail() {
   return (
     <div className="pb-10">
       <div className="relative">
-        <div className="h-56 w-full" style={{ background: `linear-gradient(180deg, hsl(${(title.tmdbId * 47) % 360} 35% 26%), #14181c)` }} />
+        <div className="h-56 w-full overflow-hidden" style={{ background: `linear-gradient(180deg, hsl(${(title.tmdbId * 47) % 360} 35% 26%), #14181c)` }}>
+          {title.backdropPath && <img src={backdrop(title.backdropPath)} alt="" className="h-full w-full object-cover opacity-70" />}
+        </div>
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />
         <button
           onClick={() => nav(-1)}

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import Poster from '../components/Poster'
@@ -6,12 +7,19 @@ import Avatar from '../components/Avatar'
 import Section from '../components/Section'
 import { useStore } from '../data/store'
 import { fmt, titleMap } from '../data/stats'
+import { trendingTitles } from '../data/tmdbApi'
+import type { Title } from '../data/types'
 
 export default function Home() {
-  const { titles, entries, members, me } = useStore()
+  const { titles, entries, members, me, mock, remember } = useStore()
   const tm = titleMap(titles)
 
-  const trending = [...titles].reverse().slice(0, 10) // mock; vira "em alta" do TMDB
+  const [remoteTrending, setRemoteTrending] = useState<Title[] | null>(null)
+  useEffect(() => {
+    if (mock) return
+    trendingTitles().then((r) => { remember(r); setRemoteTrending(r) }).catch(() => setRemoteTrending([]))
+  }, [mock, remember])
+  const trending = mock ? [...titles].reverse().slice(0, 10) : (remoteTrending ?? []).slice(0, 12)
   const watching = entries.filter((e) => e.userId === me.id && e.season === null && e.status === 'watching')
   const activity = entries
     .filter((e) => e.season === null && e.status === 'watched' && e.rating != null && e.date)
@@ -26,7 +34,8 @@ export default function Home() {
         <Section title="Continuar assistindo">
           <div className="no-scrollbar flex gap-3 overflow-x-auto px-5">
             {watching.map((e) => {
-              const t = tm.get(e.titleId)!
+              const t = tm.get(e.titleId)
+              if (!t) return null
               return (
                 <Link key={e.titleId} to={`/titulo/${t.id}`} className="press w-28 shrink-0"><Poster title={t} /></Link>
               )
@@ -37,6 +46,7 @@ export default function Home() {
 
       <Section title="Em alta">
         <div className="no-scrollbar flex gap-3 overflow-x-auto px-5">
+          {!mock && remoteTrending === null && [0, 1, 2, 3].map((i) => <div key={i} className="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-md bg-surface" />)}
           {trending.map((t) => (
             <Link key={t.id} to={`/titulo/${t.id}`} className="press w-28 shrink-0"><Poster title={t} /></Link>
           ))}
@@ -46,8 +56,9 @@ export default function Home() {
       <Section title="Atividade do grupo">
         <ul className="mx-5 divide-y divide-line rounded-2xl bg-surface">
           {activity.map((e) => {
-            const t = tm.get(e.titleId)!
-            const who = members.find((m) => m.id === e.userId)!
+            const t = tm.get(e.titleId)
+            const who = members.find((m) => m.id === e.userId)
+            if (!t || !who) return null
             return (
               <li key={`${e.userId}-${e.titleId}`}>
                 <Link to={`/titulo/${t.id}`} className="press flex items-center gap-3 p-3">

@@ -22,6 +22,11 @@ As variáveis `VITE_SUPABASE_*` estão em `.env` (chaves públicas).
 Auth por e-mail e senha. Pra dois amigos, desligue "Confirm email" em Authentication → Sign In / Providers → Email;
 senão cada cadastro exige confirmação por e-mail (e o SMTP embutido do Supabase limita o envio).
 
+## Catálogo (TMDB)
+A busca, o "em alta" e os detalhes passam pela Edge Function `tmdb` (`supabase/functions/tmdb`), que guarda o token.
+Configure o segredo uma vez: Supabase → Edge Functions → Secrets → `TMDB_TOKEN` = *API Read Access Token* do TMDB.
+A função exige login e devolve tudo em pt-BR.
+
 ## Instalar no iPhone
 Abrir no Safari → Compartilhar → "Adicionar à Tela de Início".
 

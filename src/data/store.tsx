@@ -17,6 +17,8 @@ export interface Store {
   setRating: (titleId: string, season: number | null, rating: number | null) => void
   setReview: (titleId: string, review: string) => void
   reset: () => void // só no mock
+  /** Guarda em memória títulos vindos do TMDB (busca, em alta) pra poder abrir o detalhe. */
+  remember: (titles: Title[]) => void
 }
 
 export const StoreContext = createContext<Store | null>(null)
@@ -39,6 +41,8 @@ const load = (): Persisted => {
   return { me: 'andrey', entries: ENTRIES }
 }
 
+const noop = () => {}
+
 export function MockStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load)
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)) }, [state])
@@ -58,6 +62,7 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
       setRating: (titleId, season, rating) => edit((e, me) => applyRating(e, me, titleId, season, rating)),
       setReview: (titleId, review) => edit((e, me) => applyReview(e, me, titleId, review)),
       reset: () => setState({ me: state.me, entries: ENTRIES }),
+      remember: noop,
     }
   }, [state])
 

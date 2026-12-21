@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
-import { TITLES } from './mock'
 import { applyRating, applyReview, applyStatus } from './entryOps'
 import { StoreContext, type Store } from './store'
 import type { Entry, Member, Status, Title } from './types'
@@ -47,6 +46,7 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
 
   const [entries, setEntriesState] = useState<Entry[]>([])
   const [dbTitles, setDbTitles] = useState<Title[]>([])
+  const [remembered, setRemembered] = useState<Title[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -64,11 +64,12 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
   )
 
   const titles = useMemo(() => {
-    const map = new Map(TITLES.map((t) => [t.id, t]))
-    dbTitles.forEach((t) => map.set(t.id, t)) // o que está no banco vence o fictício
+    const map = new Map<string, Title>()
+    dbTitles.forEach((t) => map.set(t.id, t))
+    remembered.forEach((t) => map.set(t.id, t)) // dado fresco do TMDB vence o salvo
     catalog.current = map
     return [...map.values()]
-  }, [dbTitles])
+  }, [dbTitles, remembered])
 
   const setEntries = (next: Entry[]) => {
     entriesRef.current = next
@@ -155,6 +156,11 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
     }, delay))
   }, [persist])
 
+  // estável: as telas a usam como dependência de efeitos (instável = laço de chamadas ao TMDB)
+  const remember = useCallback((ts: Title[]) => {
+    setRemembered((prev) => { const m = new Map(prev.map((t) => [t.id, t])); ts.forEach((t) => m.set(t.id, t)); return [...m.values()] })
+  }, [])
+
   const store = useMemo<Store>(() => {
     const me = members.find((m) => m.id === myId) ?? { id: myId, name: session?.user.email ?? 'Você', color: COLORS[0] }
     return {
@@ -179,8 +185,9 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
         schedule(titleId, null, RATING_DEBOUNCE)
       },
       reset: () => {},
+      remember,
     }
-  }, [loading, error, members, titles, entries, myId, session, schedule])
+  }, [loading, error, members, titles, entries, myId, session, schedule, remember])
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
 }
