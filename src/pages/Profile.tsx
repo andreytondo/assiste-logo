@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import Avatar from '../components/Avatar'
 import Section from '../components/Section'
@@ -8,13 +9,14 @@ import { fmt } from '../data/stats'
 export default function Profile() {
   const auth = useAuth()
   const { me, members, entries, titles, setMe, reset, mock } = useStore()
+  const [sel, setSel] = useState<number | null>(null)
   const mine = entries.filter((e) => e.userId === me.id && e.season === null)
   const watched = mine.filter((e) => e.status === 'watched')
   const rated = mine.filter((e) => e.rating != null)
   const mean = rated.length ? rated.reduce((s, e) => s + e.rating!, 0) / rated.length : null
 
   // histograma: nota 0–10 agrupada em inteiros (10 = bucket 10)
-  const hist = Array.from({ length: 10 }, (_, i) => rated.filter((e) => Math.ceil(e.rating!) === i + 1).length)
+  const hist = Array.from({ length: 10 }, (_, i) => rated.filter((e) => Math.max(1, Math.ceil(e.rating!)) === i + 1).length)
   const max = Math.max(1, ...hist)
 
   const genreCount = new Map<string, number>()
@@ -40,14 +42,31 @@ export default function Profile() {
 
       <Section title="Suas notas">
         <div className="mx-5 rounded-2xl bg-surface p-4">
-          <div className="flex h-24 items-end gap-1.5">
+          <div className="flex h-28 items-end gap-1.5 pt-9" onClick={() => setSel(null)}>
             {hist.map((c, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1">
-                <div className="w-full rounded-sm bg-green/80" style={{ height: `${(c / max) * 100}%`, minHeight: c ? 3 : 0 }} />
-              </div>
+              <button
+                key={i}
+                onClick={(ev) => { ev.stopPropagation(); setSel(sel === i ? null : i) }}
+                aria-label={`Nota ${i + 1}: ${c} ${c === 1 ? 'título' : 'títulos'}`}
+                className="relative flex h-full flex-1 items-end"
+              >
+                <div
+                  className={`w-full rounded-sm transition-colors ${sel === i ? 'bg-green' : 'bg-green/60'}`}
+                  style={{ height: `${(c / max) * 100}%`, minHeight: c ? 4 : 2, opacity: c ? 1 : 0.25 }}
+                />
+                {sel === i && (
+                  <div
+                    className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-raised px-2.5 py-1.5 text-center shadow-lg ring-1 ring-white/10"
+                    style={{ bottom: `calc(${(c / max) * 100}% + 8px)` }}
+                  >
+                    <p className="text-sm font-semibold tabular-nums">{c} {c === 1 ? 'título' : 'títulos'}</p>
+                    <p className="text-[10px] text-mute">notas {fmt(i + 0.5)} e {i + 1}</p>
+                  </div>
+                )}
+              </button>
             ))}
           </div>
-          <div className="mt-1 flex gap-1.5 text-[10px] text-mute">{hist.map((_, i) => <span key={i} className="flex-1 text-center">{i + 1}</span>)}</div>
+          <div className="mt-1 flex gap-1.5 text-[10px] text-mute">{hist.map((_, i) => <span key={i} className={`flex-1 text-center ${sel === i ? 'font-semibold text-ink' : ''}`}>{i + 1}</span>)}</div>
         </div>
       </Section>
 
