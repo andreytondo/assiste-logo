@@ -44,7 +44,7 @@ export default function Lists() {
         </div>
         <p className="text-xs text-mute">{list.length} título{list.length === 1 ? '' : 's'}</p>
       </div>
-      {list.length ? <TitleGrid titles={list} /> : <EmptyHint>Nada em “{STATUS_LABEL[tab]}” ainda.</EmptyHint>}
+      {list.length ? <TitleGrid titles={list} inList={false} /> : <EmptyHint>Nada em “{STATUS_LABEL[tab]}” ainda.</EmptyHint>}
     </>
   )
 }

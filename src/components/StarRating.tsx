@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Star } from 'lucide-react'
 
 /**
@@ -8,6 +8,13 @@ import { Star } from 'lucide-react'
 export default function StarRating({ value, onChange, size = 40 }: { value: number | null; onChange: (v: number) => void; size?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
+  const [pop, setPop] = useState(false)
+  const release = () => {
+    if (!dragging.current) return
+    dragging.current = false
+    setPop(true)
+    setTimeout(() => setPop(false), 280)
+  }
 
   const calc = (clientX: number) => {
     const r = ref.current!.getBoundingClientRect()
@@ -19,7 +26,7 @@ export default function StarRating({ value, onChange, size = 40 }: { value: numb
     <div className="flex" style={{ width: size * 5 }}>
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="flex items-center justify-center" style={{ width: size, height: size }}>
-          <Star size={size * 0.78} className={cls} fill="currentColor" strokeWidth={0} />
+          <Star size={size * 0.9} className={cls} fill="currentColor" strokeWidth={0} />
         </div>
       ))}
     </div>
@@ -33,17 +40,17 @@ export default function StarRating({ value, onChange, size = 40 }: { value: numb
       aria-valuemax={10}
       aria-valuenow={value ?? 0}
       className="relative touch-none select-none"
-      style={{ width: size * 5, height: size }}
+      style={{ width: size * 5, height: size, transform: pop ? 'scale(1.06)' : 'scale(1)', transformOrigin: 'left center', transition: 'transform .28s cubic-bezier(.3,1.7,.5,1)' }}
       onPointerDown={(e) => {
         dragging.current = true
         e.currentTarget.setPointerCapture(e.pointerId)
         onChange(calc(e.clientX))
       }}
       onPointerMove={(e) => dragging.current && onChange(calc(e.clientX))}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
+      onPointerUp={release}
+      onPointerCancel={release}
     >
-      <div className="absolute inset-0">{row('text-raised')}</div>
+      <div className="absolute inset-0">{row('text-track')}</div>
       <div className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${((value ?? 0) / 10) * 100}%` }}>
         {row('text-green')}
       </div>

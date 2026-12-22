@@ -11,20 +11,18 @@ const tabs = [
 
 export default function TabBar() {
   return (
-    <nav className="safe-bottom border-t border-line bg-bg/80 backdrop-blur-xl">
-      <ul className="flex">
+    <nav className="safe-bottom border-t border-white/[.07] bg-[rgba(18,22,26,.9)] backdrop-blur-xl">
+      <ul className="flex px-2 pt-2">
         {tabs.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex-1">
             <NavLink
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `press flex flex-col items-center gap-0.5 pb-1.5 pt-2.5 text-[10px] font-medium ${
-                  isActive ? 'text-green' : 'text-mute'
-                }`
+                `press flex h-[50px] flex-col items-center justify-center gap-1 text-[10.5px] font-semibold ${isActive ? 'text-green' : 'text-mute'}`
               }
             >
-              <Icon size={24} strokeWidth={2} />
+              <Icon size={24} strokeWidth={1.9} />
               {label}
             </NavLink>
           </li>

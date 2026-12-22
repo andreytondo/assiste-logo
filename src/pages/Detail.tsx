@@ -1,67 +1,113 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Bookmark, Check, ChevronLeft, Eye, X } from 'lucide-react'
+import { Bookmark, Check, ChevronLeft, Eye, Star, X } from 'lucide-react'
 import Poster from '../components/Poster'
-import Stars from '../components/Stars'
+import Skeleton from '../components/Skeleton'
 import StarRating from '../components/StarRating'
 import Avatar from '../components/Avatar'
 import Section from '../components/Section'
 import { useStore } from '../data/store'
 import { average, findEntry, fmt, memberName } from '../data/stats'
-import { STATUS_LABEL, type Status } from '../data/types'
+import { STATUS_LABEL, type Member, type Status } from '../data/types'
 import { backdrop } from '../data/tmdb'
 import { parseTitleId, titleDetail } from '../data/tmdbApi'
 
 const STATUS_ICON = { want: Bookmark, watching: Eye, watched: Check } as const
 
-/** Nota minha (arrastável) + nota de cada pessoa do grupo + média. */
-function RatingBlock({ titleId, season }: { titleId: string; season: number | null }) {
-  const { me, members, entries, setRating } = useStore()
+const caps = 'text-xs font-bold uppercase tracking-[0.12em] text-mute'
+
+/** "Sua nota": estrelas arrastáveis + valor grande. */
+function MyRating({ titleId, season }: { titleId: string; season: number | null }) {
+  const { me, entries, setRating } = useStore()
   const mine = findEntry(entries, me.id, titleId, season)?.rating ?? null
-  const avg = average(entries, titleId, season)
-  const others = members.filter((m) => m.id !== me.id)
-
   return (
-    <div className="rounded-2xl bg-surface p-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-mute">Sua nota</p>
-          <p className="text-3xl font-bold tabular-nums">{mine != null ? fmt(mine) : '—'}</p>
+    <div className="mx-5 mt-[18px] rounded-[20px] border border-line bg-surface p-5">
+      <div className="flex items-baseline justify-between">
+        <p className={caps}>{season == null ? 'Sua nota' : `Sua nota · temporada ${season}`}</p>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-mute">Toque ou arraste</span>
+          {mine != null && (
+            <button onClick={() => setRating(titleId, season, null)} className="press -my-3.5 -mr-2 h-11 px-2 text-[12.5px] font-bold text-orange">Limpar</button>
+          )}
         </div>
-        {mine != null && (
-          <button onClick={() => setRating(titleId, season, null)} className="press flex items-center gap-1 rounded-full bg-raised px-3 py-1.5 text-xs text-mute">
-            <X size={12} /> Limpar
-          </button>
-        )}
       </div>
-      <div className="mt-3 flex justify-center">
-        <StarRating value={mine} onChange={(v) => setRating(titleId, season, v)} size={Math.min(56, Math.floor((window.innerWidth - 80) / 5))} />
+      <div className="mt-3.5 flex items-center justify-between">
+        <div className="py-2"><StarRating value={mine} onChange={(v) => setRating(titleId, season, v)} size={44} /></div>
+        <p className={`w-16 text-right text-[34px] font-extrabold tracking-[-0.04em] tabular-nums ${mine != null ? 'text-green' : 'text-mute'}`}>{mine != null ? fmt(mine) : '—'}</p>
       </div>
-      <p className="mt-1 text-center text-[11px] text-mute">Toque ou arraste nas estrelas</p>
+    </div>
+  )
+}
 
-      <ul className="mt-4 divide-y divide-line border-t border-line">
-        {others.map((m) => {
-          const r = findEntry(entries, m.id, titleId, season)?.rating
+/** Notas do grupo: uma coluna por pessoa (você primeiro) + a média. */
+function GroupRatings({ titleId }: { titleId: string }) {
+  const { me, members, entries } = useStore()
+  const avg = average(entries, titleId, null)
+  const ordered: Member[] = [me, ...members.filter((m) => m.id !== me.id)]
+  return (
+    <>
+      <h2 className="px-5 pt-[26px] text-[19px] font-bold tracking-[-0.02em]">Notas do grupo</h2>
+      <div className="grid gap-2.5 px-5 pt-3" style={{ gridTemplateColumns: `repeat(${ordered.length + 1}, minmax(0, 1fr))` }}>
+        {ordered.map((m) => {
+          const e = findEntry(entries, m.id, titleId, null)
           return (
-            <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <Avatar member={m} />
-              <span className="flex-1 text-sm">{m.name}</span>
-              {r != null ? (
-                <>
-                  <Stars value={r} size={13} />
-                  <span className="w-9 text-right text-sm font-semibold tabular-nums">{fmt(r)}</span>
-                </>
-              ) : (
-                <span className="text-sm text-mute">ainda não avaliou</span>
-              )}
+            <div key={m.id} className="rounded-2xl border border-[#232d35] bg-surface px-3 py-3.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: m.color }}>
+                <Avatar member={m} size={18} />
+                <span className="truncate">{m.id === me.id ? 'Você' : m.name}</span>
+              </div>
+              <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] tabular-nums">{e?.rating != null ? fmt(e.rating) : '—'}</p>
+              <p className="mt-0.5 text-[11px] text-mute">{e ? STATUS_LABEL[e.status] : 'Sem registro'}</p>
+            </div>
+          )
+        })}
+        <div className="rounded-2xl border border-[#14401f] bg-active px-3 py-3.5">
+          <p className="text-xs font-semibold text-green">Média</p>
+          <p className="mt-2.5 text-[26px] font-extrabold tracking-[-0.03em] tabular-nums text-green">{avg != null ? fmt(avg) : '—'}</p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Seasons({ titleId, count }: { titleId: string; count: number }) {
+  const { me, entries, setRating } = useStore()
+  return (
+    <Section title="Temporadas" aside="toque nas estrelas para avaliar">
+      <ul className="mx-5">
+        {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
+          const avg = average(entries, titleId, n)
+          const myR = findEntry(entries, me.id, titleId, n)?.rating ?? null
+          return (
+            <li key={n} className="flex items-center justify-between gap-2.5 border-b border-[#222b33] py-3">
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold">Temporada {n}</p>
+                <p className="mt-0.5 text-xs text-mute">{avg != null ? `Média do grupo ${fmt(avg)}` : 'Sem notas ainda'}</p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="py-3"><StarRating value={myR} onChange={(v) => setRating(titleId, n, v)} size={21} /></div>
+                <span className={`w-8 text-right text-sm font-bold tabular-nums ${myR != null ? 'text-green' : 'text-mute'}`}>{myR != null ? fmt(myR) : '—'}</span>
+                {myR != null ? (
+                  <button onClick={() => setRating(titleId, n, null)} aria-label={`Limpar nota da temporada ${n}`} className="press -mr-2 flex h-9 w-9 items-center justify-center text-mute"><X size={14} /></button>
+                ) : <span className="w-7" />}
+              </div>
             </li>
           )
         })}
-        <li className="flex items-center justify-between pt-3">
-          <span className="text-xs uppercase tracking-widest text-mute">Média do grupo</span>
-          <span className="text-xl font-bold tabular-nums text-green">{avg != null ? fmt(avg) : '—'}</span>
-        </li>
       </ul>
+    </Section>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div>
+      <Skeleton className="h-[330px]" />
+      <div className="-mt-[118px] flex items-end gap-4 px-5">
+        <Skeleton className="relative h-[177px] w-[118px] shrink-0 rounded-[10px]" />
+        <div className="flex-1 space-y-3 pb-1"><Skeleton className="h-3 w-16 rounded" /><Skeleton className="h-6 w-4/5 rounded" /><Skeleton className="h-3 w-1/2 rounded" /></div>
+      </div>
+      <div className="mt-6 grid grid-cols-3 gap-2.5 px-5"><Skeleton className="h-[62px] rounded-[14px]" /><Skeleton className="h-[62px] rounded-[14px]" /><Skeleton className="h-[62px] rounded-[14px]" /></div>
     </div>
   )
 }
@@ -70,8 +116,8 @@ export default function Detail() {
   const { id } = useParams()
   const nav = useNavigate()
   const { titles, entries, me, members, setStatus, mock, remember } = useStore()
-  const [openSeason, setOpenSeason] = useState<number | null>(null)
   const [missing, setMissing] = useState(false)
+  const [more, setMore] = useState(false)
 
   const title = titles.find((t) => t.id === id)
   const needsDetail = !mock && !!id && (!title || (title.type === 'tv' && !title.seasons))
@@ -84,92 +130,91 @@ export default function Detail() {
     titleDetail(type, tmdbId).then((t) => remember([t])).catch(() => setMissing(true))
   }, [needsDetail, id, remember])
 
-  if (!title) return <p className="p-8 text-center text-mute">{missing || mock ? 'Título não encontrado.' : 'Carregando…'}</p>
+  if (!title) return missing || mock ? <p className="p-8 text-center text-mute">Título não encontrado.</p> : <DetailSkeleton />
 
   const mine = findEntry(entries, me.id, title.id)
   const suggested = mine?.suggestedBy ?? entries.find((e) => e.titleId === title.id && e.season === null)?.suggestedBy ?? []
+  const avg = average(entries, title.id, null)
+  const hue = (title.tmdbId * 47) % 360
+  const longText = (title.overview?.length ?? 0) > 180
 
   return (
     <div className="pb-10">
-      <div className="relative">
-        <div className="h-56 w-full overflow-hidden" style={{ background: `linear-gradient(180deg, hsl(${(title.tmdbId * 47) % 360} 35% 26%), #14181c)` }}>
-          {title.backdropPath && <img src={backdrop(title.backdropPath)} alt="" className="h-full w-full object-cover opacity-70" />}
+      <div className="relative h-[330px]">
+        <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, hsl(${hue} 35% 26%), #14181c)` }}>
+          {title.backdropPath && <img src={backdrop(title.backdropPath)} alt="" className="h-full w-full object-cover" />}
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,24,28,.6)_0,rgba(20,24,28,0)_30%,rgba(20,24,28,.6)_70%,#14181c_100%)]" />
         <button
           onClick={() => nav(-1)}
-          className="safe-top press absolute left-3 top-3 mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 backdrop-blur"
+          className="press absolute left-4 flex h-11 w-11 items-center justify-center rounded-full bg-[rgba(14,18,22,.62)] backdrop-blur-xl"
+          style={{ top: 'calc(env(safe-area-inset-top) + 10px)' }}
           aria-label="Voltar"
         >
-          <ChevronLeft size={22} />
+          <ChevronLeft size={22} strokeWidth={2.2} />
         </button>
-        <div className="absolute -bottom-14 left-5 w-28 shadow-xl shadow-black/60">
-          <Poster title={title} />
+      </div>
+
+      <div className="relative -mt-[118px] flex items-end gap-4 px-5">
+        <div className="w-[118px] shrink-0 rounded-[10px] shadow-[0_14px_34px_rgba(0,0,0,.6)]"><Poster title={title} className="!rounded-[10px]" /></div>
+        <div className="min-w-0 pb-1">
+          <p className="text-[11px] font-bold tracking-[0.12em] text-mute">
+            {title.type === 'movie' ? 'FILME' : `SÉRIE${title.seasons ? ` · ${title.seasons} TEMPORADA${title.seasons === 1 ? '' : 'S'}` : ''}`}
+          </p>
+          <h1 className="mt-1 text-balance text-[26px] font-extrabold leading-[1.06] tracking-[-0.03em]">{title.title}</h1>
+          <p className="mt-2 text-[13px] text-[#b3c0cb]">{title.year}</p>
+          {avg != null && (
+            <span className="mt-2.5 inline-flex h-7 items-center gap-1.5 rounded-full border border-[#14401f] bg-active pl-[9px] pr-[11px] text-[12.5px] font-bold text-green">
+              <Star size={13} fill="currentColor" strokeWidth={0} /> {fmt(avg)} no grupo
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="px-5 pt-16">
-        <h1 className="text-2xl font-bold leading-tight">{title.title}</h1>
-        <p className="mt-1 text-sm text-mute">
-          {title.year} · {title.type === 'movie' ? 'Filme' : `Série · ${title.seasons} temporada${title.seasons === 1 ? '' : 's'}`}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+      {title.genres.length > 0 && (
+        <div className="flex flex-wrap gap-2 px-5 pt-4">
           {title.genres.map((g) => (
-            <span key={g} className="rounded-full bg-raised px-2.5 py-0.5 text-xs text-mute">{g}</span>
+            <span key={g} className="flex h-7 items-center rounded-full border border-line bg-surface px-3 text-[12.5px] font-semibold text-[#c9d3db]">{g}</span>
           ))}
         </div>
-        {suggested.length > 0 && (
-          <p className="mt-3 text-xs text-mute">
-            Sugestão de <b className="text-ink">{suggested.length === members.length ? 'ambos' : suggested.map((s) => memberName(members, s)).join(', ')}</b>
-          </p>
-        )}
-        {title.overview && <p className="mt-3 text-[15px] leading-relaxed text-ink/90">{title.overview}</p>}
+      )}
 
-        <div className="mt-5 grid grid-cols-3 gap-2">
-          {(Object.keys(STATUS_LABEL) as Status[]).map((s) => {
-            const Icon = STATUS_ICON[s]
-            const active = mine?.status === s
-            return (
-              <button
-                key={s}
-                onClick={() => setStatus(title.id, active ? null : s)}
-                className={`press flex flex-col items-center gap-1 rounded-xl py-3 text-xs font-medium ${
-                  active ? 'bg-green text-bg' : 'bg-surface text-mute ring-1 ring-line'
-                }`}
-              >
-                <Icon size={20} />
-                {STATUS_LABEL[s]}
-              </button>
-            )
-          })}
-        </div>
+      <div className="grid grid-cols-3 gap-2.5 px-5 pt-5">
+        {(Object.keys(STATUS_LABEL) as Status[]).map((s) => {
+          const Icon = STATUS_ICON[s]
+          const active = mine?.status === s
+          return (
+            <button
+              key={s}
+              onClick={() => setStatus(title.id, active ? null : s)}
+              aria-pressed={active}
+              className={`press flex h-[62px] flex-col items-center justify-center gap-[5px] rounded-[14px] border text-[13px] font-bold transition-colors ${
+                active ? 'border-green bg-active text-green' : 'border-line bg-surface text-[#b3c0cb]'
+              }`}
+            >
+              <Icon size={20} strokeWidth={2} />
+              {STATUS_LABEL[s]}
+            </button>
+          )
+        })}
       </div>
 
-      <Section title={title.type === 'tv' ? 'Avaliação geral' : 'Avaliação'}>
-        <div className="px-5"><RatingBlock titleId={title.id} season={null} /></div>
-      </Section>
-
-      {title.type === 'tv' && title.seasons && (
-        <Section title="Por temporada">
-          <ul className="mx-5 divide-y divide-line overflow-hidden rounded-2xl bg-surface">
-            {Array.from({ length: title.seasons }, (_, i) => i + 1).map((n) => {
-              const avg = average(entries, title.id, n)
-              const myR = findEntry(entries, me.id, title.id, n)?.rating
-              const open = openSeason === n
-              return (
-                <li key={n}>
-                  <button onClick={() => setOpenSeason(open ? null : n)} className="press flex w-full items-center gap-3 px-4 py-3 text-left">
-                    <span className="flex-1 text-sm font-medium">Temporada {n}</span>
-                    {myR != null && <span className="text-xs text-mute">você {fmt(myR)}</span>}
-                    <span className="w-10 text-right text-sm font-semibold tabular-nums text-green">{avg != null ? fmt(avg) : '—'}</span>
-                  </button>
-                  {open && <div className="border-t border-line bg-bg/40 p-3"><RatingBlock titleId={title.id} season={n} /></div>}
-                </li>
-              )
-            })}
-          </ul>
-        </Section>
+      {suggested.length > 0 && (
+        <p className="px-5 pt-4 text-xs text-mute">
+          Sugestão de <b className="text-ink">{suggested.length === members.length ? 'ambos' : suggested.map((s) => memberName(members, s)).join(', ')}</b>
+        </p>
       )}
+
+      {title.overview && (
+        <div className="px-5 pt-[22px]">
+          <p className={`text-[15px] leading-[1.55] text-[#c9d3db] ${more ? '' : 'line-clamp-4'}`}>{title.overview}</p>
+          {longText && <button onClick={() => setMore(!more)} className="mt-2 py-1.5 text-[13px] font-bold text-green">{more ? 'Ler menos' : 'Ler mais'}</button>}
+        </div>
+      )}
+
+      <MyRating titleId={title.id} season={null} />
+      <GroupRatings titleId={title.id} />
+      {title.type === 'tv' && title.seasons ? <Seasons titleId={title.id} count={title.seasons} /> : null}
     </div>
   )
 }
