@@ -59,7 +59,7 @@ export function SupabaseStoreProvider({ children }: { children: ReactNode }) {
   const catalog = useRef(new Map<string, Title>())
 
   const members = useMemo<Member[]>(
-    () => [...(group?.members ?? [])].sort((a, b) => a.id.localeCompare(b.id)).map((p, i) => ({ id: p.id, name: p.name, color: COLORS[i % COLORS.length] })),
+    () => [...(group?.members ?? [])].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)).map((p, i) => ({ id: p.id, name: p.name, color: COLORS[i % COLORS.length] })),
     [group],
   )
 

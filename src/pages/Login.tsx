@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Star } from 'lucide-react'
+import { Play } from 'lucide-react'
+import PosterWall from '../components/PosterWall'
 import { useAuth } from '../auth/AuthProvider'
 
-const input = 'w-full rounded-xl bg-surface px-4 py-3 text-ink ring-1 ring-line placeholder:text-mute focus:outline-none focus:ring-green'
+const field = 'h-[54px] w-full rounded-[14px] border border-line bg-surface px-4 text-base text-ink placeholder:text-mute transition-colors focus:border-green focus:outline-none'
 
 export default function Login() {
   const { signIn, signUp } = useAuth()
@@ -22,27 +23,29 @@ export default function Login() {
   }
 
   return (
-    <div className="safe-top safe-bottom mx-auto flex h-full max-w-sm flex-col justify-center px-6">
-      <div className="mb-8 flex flex-col items-center gap-3">
-        <div className="flex h-20 w-20 items-center justify-center rounded-[22px] bg-surface ring-1 ring-line">
-          <Star size={40} className="text-green" fill="currentColor" strokeWidth={0} />
+    <div className="relative mx-auto h-full max-w-md overflow-y-auto">
+      <PosterWall />
+      <div className="page-in relative flex min-h-full flex-col justify-end px-6 pb-11 pt-[380px]" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 28px)' }}>
+        <div className="flex items-center gap-[9px] text-base font-bold">
+          <span className="flex h-[26px] w-[26px] items-center justify-center rounded-[7px] bg-green text-[#0b1410]"><Play size={14} strokeWidth={2.4} /></span>
+          Assiste Logo
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Assiste Logo</h1>
-        <p className="text-sm text-mute">Filmes e séries pra ver e avaliar com os amigos</p>
-      </div>
+        <h1 className="mt-[18px] text-balance text-[38px] font-extrabold leading-[1.03] tracking-[-0.04em]">O que vocês veem, em um só lugar.</h1>
+        <p className="mt-3 text-[15px] leading-normal text-[#9aa9b5]">Marquem o que querem ver, o que estão vendo e o que já viram. Com nota em estrelas e a média do grupo.</p>
 
-      <form onSubmit={submit} className="space-y-3">
-        {mode === 'up' && <input className={input} placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />}
-        <input className={input} type="email" placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoCapitalize="none" />
-        <input className={input} type="password" placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
-        {msg && <p className="rounded-lg bg-raised px-3 py-2 text-sm text-orange">{msg}</p>}
-        <button disabled={busy} className="press w-full rounded-xl bg-green py-3 font-semibold text-bg disabled:opacity-60">
-          {busy ? 'Aguarde…' : mode === 'in' ? 'Entrar' : 'Criar conta'}
+        <form onSubmit={submit} className="mt-6 space-y-3">
+          {mode === 'up' && <input className={field} placeholder="Seu nome" aria-label="Seu nome" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />}
+          <input className={field} type="email" placeholder="seu@email.com" aria-label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoCapitalize="none" />
+          <input className={field} type="password" placeholder="Senha" aria-label="Senha" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
+          {msg && <p className="rounded-xl bg-raised px-3.5 py-2.5 text-sm text-orange" role="alert">{msg}</p>}
+          <button disabled={busy} className="press h-[54px] w-full rounded-full bg-green text-base font-bold text-[#0b1410] disabled:opacity-60">
+            {busy ? 'Aguarde…' : mode === 'in' ? 'Entrar' : 'Criar conta'}
+          </button>
+        </form>
+        <button onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null) }} className="mt-3 h-11 text-center text-sm font-semibold text-mute">
+          {mode === 'in' ? 'Primeira vez? Criar conta' : 'Já tenho conta'}
         </button>
-      </form>
-      <button onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null) }} className="mt-4 text-center text-sm text-mute">
-        {mode === 'in' ? 'Primeira vez? Criar conta' : 'Já tenho conta'}
-      </button>
+      </div>
     </div>
   )
 }
