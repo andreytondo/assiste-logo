@@ -23,6 +23,7 @@ function Body() {
     <div className="mx-auto flex h-full max-w-xl flex-col">
       {store.error && <p className="safe-top bg-orange/15 px-4 py-2 text-center text-xs text-orange">{store.error}</p>}
       <main ref={main} className="no-scrollbar flex-1 overflow-y-auto overscroll-contain">
+        <div key={pathname} className="page-in">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/buscar" element={<Search />} />
@@ -32,6 +33,7 @@ function Body() {
           <Route path="/titulo/:id" element={<Detail />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </div>
       </main>
       <TabBar />
     </div>

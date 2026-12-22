@@ -8,7 +8,7 @@ export default function Poster({ title, className = '', bare = false }: { title:
   const hue = (title.tmdbId * 47) % 360
   return (
     <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-md ring-1 ring-white/10 ${className}`}
+      className={`relative aspect-[2/3] w-full overflow-hidden rounded-lg ring-1 ring-white/10 ${className}`}
       style={{ background: `linear-gradient(160deg, hsl(${hue} 32% 24%), hsl(${(hue + 40) % 360} 28% 11%))` }}
     >
       {src ? (
